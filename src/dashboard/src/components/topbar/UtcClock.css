@@ -44,3 +44,50 @@
 }
 .sourceDot.receiving { background-color: var(--color-dot-live); }
 .sourceDot.idle      { background-color: var(--color-dot-idle); }
+
+
+.met {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(150, 169, 189, 0.25);
+}
+
+.metTime {
+    font-size: 14px;
+}
+
+.metTime span {
+    font-size: 11px;
+    opacity: 0.7;
+    color: #c5d1de;
+}
+
+.metSelector {
+    margin-top: 4px;
+    pointer-events: auto;   /* re-enables clicks disabled on .utcClock */
+    margin-bottom: 4px;
+}
+
+.metSelector select {
+    font-family: inherit;
+    font-size: 11px;
+    color: #c5d1de;
+    background-color: rgba(150, 169, 189, 0.12);
+    border-radius: 3px;
+    padding: 2px 6px;
+    cursor: pointer;
+    outline: none;
+    text-align: center;
+    text-align-last: center;
+}
+
+.metSelector select:hover,
+.metSelector select:focus {
+    border-color: rgba(150, 169, 189, 0.55);
+    background-color: rgba(150, 169, 189, 0.2);
+}
+
+.metSelector option {
+    background-color: #14171a;
+    color: #c5d1de;
+}
