@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from src.telemetry_router_tool.processing.limits import are_limits_valid, load_limits
+from src.telemetry_server.data_processing.limits import are_limits_valid, load_limits
 
 CATALOG = {
     "thermal.temperature": {"type": "number"},

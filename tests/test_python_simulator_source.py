@@ -1,8 +1,8 @@
 import pytest
 
 from src.sources.python_telemetry_simulator.simulator import generate_data
-from src.telemetry_router_tool.sources_adapters.python_simulator_v1.data_processing import PROVIDED_KEYS, raw_to_catalog
-from src.telemetry_router_tool.sources_adapters.python_simulator_v1.source_main import PythonSimulatorV1Source
+from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.data_processing import PROVIDED_KEYS, raw_to_catalog
+from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.source_main import PythonSimulatorV1Source
 
 EXPECTED_KEYS = {
     "thermal.temperature", "power.voltage", "power.current",

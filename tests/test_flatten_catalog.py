@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.telemetry_router_tool.processing.flatten_catalog import flatten_parameters_catalog, get_catalog
+from src.telemetry_server.data_processing.flatten_catalog import flatten_parameters_catalog, get_catalog
 
 
 def write_catalog(tmp_path, data):
