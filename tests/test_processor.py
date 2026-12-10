@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from src.telemetry_router_tool.processing.processor import get_status, make_entry
+from src.telemetry_server.data_processing.processor import get_status, make_entry
 
 VOLTAGE_LIMITS = {"warning": {"low": 11.6}, "critical": {"low": 11.3}}
 TEMP_LIMITS = {"warning": {"low": 20, "high": 60}, "critical": {"low": 10, "high": 70}}

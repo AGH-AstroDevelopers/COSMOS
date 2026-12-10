@@ -1,4 +1,4 @@
-from src.telemetry_router_tool.sources_adapters.python_simulator_v1.validator import is_packet_valid
+from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.validator import is_packet_valid
 
 """
 Unit tests for the telemetry packet validator.
