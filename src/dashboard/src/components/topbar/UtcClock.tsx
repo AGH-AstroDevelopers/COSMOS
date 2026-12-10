@@ -24,7 +24,7 @@ function formatMET(now: number,eventTimeStamp: string): string {
 
 
     const days = Math.floor(totalHours / 24);
-    const hours = totalHours % 60;
+    const hours = totalHours % 24;
     const minutes = totalMinutes % 60;
     const seconds = totalSeconds % 60;
 
@@ -41,6 +41,7 @@ function formatMET(now: number,eventTimeStamp: string): string {
  *
  * NOTE: The clock displays the device's local time converted to UTC.
  */
+// TODO: persist the selected milestone (usePersistentState).
 function UtcClock() {
     const [now, setNow] = useState(() => new Date());
     const [selectedEventId, setSelectedEventId] = useState<string>(DEFAULT_MISSION_EVENT_ID);

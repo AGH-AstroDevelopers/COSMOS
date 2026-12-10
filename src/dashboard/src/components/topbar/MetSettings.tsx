@@ -12,11 +12,13 @@ export interface MissionEvent {
 // Returning an ISO UTC timestamp offset by a given number of minutes from the moment the application loads
 const minutesFromNow = (minutes: number): string =>
     new Date(Date.now() + minutes * 60_000).toISOString();
+
 /*
  Predefined mission timeline milestones for calculating MET
  Timestamps are generated dynamically relative to application load time
  so that both elapsed and countdown states are demonstrable
  */
+// TODO: demo data only. Replace with real mission times (config file or server) before use.
 export const MISSION_EVENTS: MissionEvent[] = [
     {
         id: 'launch',
