@@ -2,7 +2,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-import src.telemetry_server.config as config
+import telemetry_server.config as config
 from fastapi import WebSocket, WebSocketDisconnect
 
 logger = logging.getLogger(__name__)

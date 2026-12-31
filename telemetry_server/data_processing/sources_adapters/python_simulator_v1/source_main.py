@@ -1,12 +1,12 @@
 from pathlib import Path
-from src.telemetry_server.data_processing.flatten_catalog import get_catalog
-from src.telemetry_server.data_processing.limits import are_limits_valid, load_limits
-from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.data_processing import PROVIDED_KEYS, raw_to_catalog
-from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.validator import is_packet_valid
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server.data_processing.flatten_catalog import get_catalog
+from telemetry_server.data_processing.limits import are_limits_valid, load_limits
+from telemetry_server.data_processing.sources_adapters.python_simulator_v1.data_processing import PROVIDED_KEYS, raw_to_catalog
+from telemetry_server.data_processing.sources_adapters.python_simulator_v1.validator import is_packet_valid
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
-# source_main.py -> parents[4] is `src/`
-DEFAULT_LIMITS_PATH = Path(__file__).resolve().parents[4] / "sources" / "python_telemetry_simulator" / "status_limits.json"
+# source_main.py -> parents[4] is the repository root
+DEFAULT_LIMITS_PATH = Path(__file__).resolve().parents[4] / "data_sources" / "python_telemetry_simulator" / "status_limits.json"
 
 
 class PythonSimulatorV1Source(TelemetrySource):

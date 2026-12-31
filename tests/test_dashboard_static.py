@@ -1,7 +1,7 @@
 """The dashboards server also serves the built dashboard page, so a browser only needs its address."""
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
-from src.telemetry_server.communication.dashboards.server import create_dashboard_app
-from src.telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dashboards.server import create_dashboard_app
+from telemetry_server.communication.dispatcher import Dispatcher
 from tests.helpers import FakeSource
 from tests.live_server import Dashboard, get_json, get_text, run_app
 

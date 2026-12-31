@@ -2,9 +2,9 @@ import logging
 from pathlib import Path
 from fastapi import FastAPI, WebSocket
 from fastapi.staticfiles import StaticFiles
-from src.telemetry_server import config
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
-from src.telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server import config
+from telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dispatcher import Dispatcher
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ def create_dashboard_app(dispatcher: Dispatcher, hub: DashboardHub, build_dir: P
     if (build_dir / "index.html").is_file():
         app.mount("/", StaticFiles(directory=build_dir, html=True), name="dashboard")
     else:
-        logger.warning("Dashboard is not built (%s not found): run `npm run build` in src/dashboard. "
+        logger.warning("Dashboard is not built (%s not found): run `npm run build` in dashboard. "
                        "Data and WebSocket still work, but there is no page to open.", build_dir / "index.html")
 
     return app

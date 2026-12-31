@@ -2,8 +2,8 @@
 # Every other source (e.g. hardware) will have its own version of this file.
 # Only the output format is shared by all sources.
 
-from src.telemetry_server.data_processing.flatten_catalog import get_catalog
-from src.telemetry_server.data_processing.processor import make_entry
+from telemetry_server.data_processing.flatten_catalog import get_catalog
+from telemetry_server.data_processing.processor import make_entry
 
 # (subsystem, parameter, section in the simulator packet, field in that section)
 FIELD_MAP = [

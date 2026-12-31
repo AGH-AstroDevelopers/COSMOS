@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import "./Workspace.css";
 import WidgetFrame, { type Geometry } from "./WidgetFrame";
 import type { WidgetConfig, SubsystemConfig, VisualizationType, ParameterConfig } from "../types/telemetry";

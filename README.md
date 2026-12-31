@@ -259,18 +259,18 @@ stateDiagram-v2
 pip install fastapi "uvicorn[standard]" requests pytest httpx
 
 # Frontend (only to build or develop the dashboard)
-cd src\dashboard
+cd dashboard
 npm install
 ```
 
 ### Build the dashboard (once)
 
 ```powershell
-cd src\dashboard
+cd dashboard
 npx vite build
 ```
 
-This creates `src/dashboard/dist` (the ready-to-serve page). The folder is ignored by git, so it has to be
+This creates `dashboard/dist` (the ready-to-serve page). The folder is ignored by git, so it has to be
 built on each machine that runs the server, or copied there. Rebuild after every change in the frontend.
 `npx vite build` only builds the page; `npm run build` runs the TypeScript type check first and then the same build.
 
@@ -280,10 +280,10 @@ Two terminals, both from the `COSMOS/` root:
 
 ```powershell
 # 1. Telemetry server (also serves the dashboard)
-python -m src.telemetry_server.main
+python -m telemetry_server.main
 
 # 2. Telemetry source (simulator)
-python -m src.sources.python_telemetry_simulator.simulator
+python -m data_sources.python_telemetry_simulator.simulator
 ```
 
 The server prints the addresses in green, for example:
@@ -319,14 +319,14 @@ Three terminals; the dashboard is served by Vite with live reload instead of by 
 
 ```powershell
 # 1. Telemetry server
-python -m src.telemetry_server.main
+python -m telemetry_server.main
 
 # 2. Dashboard with live reload (http://localhost:5173)
-cd src\dashboard
+cd dashboard
 npm run dev
 
 # 3. Telemetry source (simulator)
-python -m src.sources.python_telemetry_simulator.simulator
+python -m data_sources.python_telemetry_simulator.simulator
 ```
 
 Vite forwards WebSocket requests on `/ws` to the telemetry server (`vite.config.ts`), so the dashboard
@@ -345,31 +345,32 @@ not built; its data endpoints work regardless.
 
 ```
 COSMOS/
-├── src/
-│   ├── telemetry_server/
-│   │   ├── main.py                    # Entry point: builds the chosen source, prints addresses, starts both servers
-│   │   ├── config.py                  # Ports, hosts, available sources, queue size, dashboard build folder
-│   │   ├── parameters_catalog.json    # Subsystems / parameters / units / visualizations
-│   │   ├── communication/
-│   │   │   ├── dispatcher.py          # decode → wrap → publish
-│   │   │   ├── sources/server.py      # FastAPI app: POST /telemetry_stream
-│   │   │   └── dashboards/
-│   │   │       ├── server.py          # FastAPI app: dashboard page, WebSocket /ws/connect
-│   │   │       └── hub.py             # Per-dashboard queues and fan-out to all dashboards
-│   │   ├── data_processing/           # Shared helpers: catalog, limits, status, source base class
-│   │   │   └── sources_adapters/
-│   │   │       └── python_simulator_v1/   # Adapter for the simulator
-│   ├── sources/
-│   │   └── python_telemetry_simulator/    # The simulator itself (sends one packet per second)
-│   └── dashboard/                     # React + TypeScript + Vite web app
-│       ├── src/
-│       │   ├── main.tsx, App.tsx      # Entry point; layout of the page
-│       │   ├── context/               # TelemetryContext (shared types + context), TelemetryProvider (WebSocket)
-│       │   ├── hooks/                 # useParameterData, useSourceStatus, usePersistentState
-│       │   └── components/            # topbar, sidebar, workspace (widget frames), widgets
-│       ├── vite.config.ts             # Development proxy for /ws
-│       └── dist/                      # Built dashboard served by the server (created by the build, git-ignored)
-└── tests/                             # pytest suite for the backend
+├── telemetry_server/
+│   ├── main.py                    # Entry point: builds the chosen source, prints addresses, starts both servers
+│   ├── config.py                  # Ports, hosts, available sources, queue size, dashboard build folder
+│   ├── parameters_catalog.json    # Subsystems / parameters / units / visualizations
+│   ├── communication/
+│   │   ├── dispatcher.py          # decode → wrap → publish
+│   │   ├── sources/server.py      # FastAPI app: POST /telemetry_stream
+│   │   └── dashboards/
+│   │       ├── server.py          # FastAPI app: dashboard page, WebSocket /ws/connect
+│   │       └── hub.py             # Per-dashboard queues and fan-out to all dashboards
+│   └── data_processing/           # Shared helpers: catalog, limits, status, source base class
+│       └── sources_adapters/
+│           └── python_simulator_v1/   # Adapter for the simulator
+├── data_sources/
+│   └── python_telemetry_simulator/    # The simulator itself (sends one packet per second)
+├── dashboard/                     # React + TypeScript + Vite web app
+│   ├── src/
+│   │   ├── main.tsx, App.tsx      # Entry point; layout of the page
+│   │   ├── context/               # TelemetryContext (shared types + context), TelemetryProvider (WebSocket)
+│   │   ├── hooks/                 # useParameterData, useSourceStatus, usePersistentState
+│   │   └── components/            # topbar, sidebar, workspace (widget frames), widgets
+│   ├── vite.config.ts             # Development proxy for /ws
+│   └── dist/                      # Built dashboard served by the server (created by the build, git-ignored)
+├── antenna_connector/             # Serial reader logic for the ground-station antenna
+├── hardware/                      # Firmware projects (FlatSat, antenna)
+└── tests/                         # pytest suite for the backend
 ```
 
 ## Telemetry server
@@ -430,7 +431,7 @@ catalog format below. The simulator sends, for example, `thermal`, `power` and `
 
 ## Dashboard
 
-React + TypeScript + Vite, in `src/dashboard`.
+React + TypeScript + Vite, in `dashboard`.
 
 - **Address of the server.** The dashboard connects to the address it was loaded from
   (`ws://<host>:<port>/ws/connect`, or `wss://` on an https page), so there is no server address in the
@@ -457,7 +458,7 @@ React + TypeScript + Vite, in `src/dashboard`.
 
 ## Adding a new telemetry source
 
-1. Create an adapter in `src/telemetry_server/data_processing/sources_adapters/<your_source>/`
+1. Create an adapter in `telemetry_server/data_processing/sources_adapters/<your_source>/`
    implementing the `TelemetrySource` base class (see `python_simulator_v1/source_main.py` for an example):
    - `id` / `name`,
    - `decode(raw: dict) -> dict` — convert a raw packet to catalog entries, raise `ValueError` on a bad packet,
@@ -470,18 +471,18 @@ No dashboard changes are required: the dashboard only knows the catalog format.
 
 ## Configuration
 
-Backend settings live in `src/telemetry_server/config.py`:
+Backend settings live in `telemetry_server/config.py`:
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `SOURCE_PORT` / `SOURCE_HOST` | `8081` / `0.0.0.0` | Where sources send packets |
 | `DASHBOARD_PORT` / `DASHBOARD_HOST` | `8082` / `0.0.0.0` | Where the dashboard page and WebSocket are served |
-| `DASHBOARD_BUILD_DIR` | `src/dashboard/dist` | Folder with the built dashboard that the server serves |
+| `DASHBOARD_BUILD_DIR` | `dashboard/dist` | Folder with the built dashboard that the server serves |
 | `DEFAULT_SOURCE_ID` | `python_simulator_v1` | Source used when none is passed to `main()` |
 | `AVAILABLE_SOURCES` | simulator | Map of source id → adapter class |
 | `DEFAULT_QUEUE_SIZE` | `50` | Messages buffered per dashboard |
 
-Simulator settings: `src/sources/python_telemetry_simulator/config.py` (`BACKEND_URL`, `SEND_INTERVAL_S`).
+Simulator settings: `data_sources/python_telemetry_simulator/config.py` (`BACKEND_URL`, `SEND_INTERVAL_S`).
 If the simulator runs on another computer than the server, set `BACKEND_HOST` there to the server's address.
 
 Frontend constants: `RECONNECT_DELAY_MS` in `context/TelemetryProvider.tsx` and `STALE_AFTER_MS` in
@@ -550,7 +551,7 @@ git push -u origin <short-name-of-the-issue>
 - One branch per issue, and one issue per branch, so a change can be reviewed and reverted on its own.
 - Changes reach `main` only when the work on the issue is finished (through a pull request).
 - Before merging, run the tests: `python -m pytest tests -q`, and build the dashboard if you changed
-  the frontend (`npx vite build` in `src/dashboard`).
+  the frontend (`npx vite build` in `dashboard`).
 
 ## Team
 

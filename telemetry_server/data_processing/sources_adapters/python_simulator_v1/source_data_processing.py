@@ -1,5 +1,5 @@
-from src.telemetry_server.data_processing.sources_adapters.python_simulator_v1.validator import is_packet_valid
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server.data_processing.sources_adapters.python_simulator_v1.validator import is_packet_valid
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
 class PythonSimulatorV1Source(TelemetrySource):
     """Source for the Python simulator. Its packet format is already the

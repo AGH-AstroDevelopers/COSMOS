@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from src.sources.python_telemetry_simulator.valid_ranges import *
+from data_sources.python_telemetry_simulator.valid_ranges import *
 
 def is_packet_valid(packet: dict) -> tuple[bool, str]:
     """

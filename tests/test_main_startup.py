@@ -3,8 +3,8 @@ import socket
 
 import pytest
 
-from src.telemetry_server import config, main
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server import config, main
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
 
 # ---------- config ----------

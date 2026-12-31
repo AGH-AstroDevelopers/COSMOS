@@ -1,6 +1,6 @@
 import logging
 from fastapi import FastAPI, HTTPException
-from src.telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.dispatcher import Dispatcher
 
 logger = logging.getLogger(__name__)
 

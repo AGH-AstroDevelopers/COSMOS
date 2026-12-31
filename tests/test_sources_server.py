@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src.telemetry_server.communication.dispatcher import Dispatcher
-from src.telemetry_server.communication.sources.server import create_sources_app
+from telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.sources.server import create_sources_app
 from tests.helpers import FakeSource
 
 

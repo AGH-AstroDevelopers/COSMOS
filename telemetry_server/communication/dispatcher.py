@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Callable
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
 logger = logging.getLogger(__name__)
 

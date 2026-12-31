@@ -1,10 +1,10 @@
 """The whole chain with the real simulator adapter: packet from the simulator -> source server -> dashboard."""
-from src.sources.python_telemetry_simulator.simulator import generate_data
-from src.telemetry_server import config, main
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
-from src.telemetry_server.communication.dashboards.server import create_dashboard_app
-from src.telemetry_server.communication.dispatcher import Dispatcher
-from src.telemetry_server.communication.sources.server import create_sources_app
+from data_sources.python_telemetry_simulator.simulator import generate_data
+from telemetry_server import config, main
+from telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dashboards.server import create_dashboard_app
+from telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.sources.server import create_sources_app
 from tests.helpers import NO_DASHBOARD_BUILD
 from tests.live_server import Dashboard, post_json, run_app
 

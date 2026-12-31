@@ -5,12 +5,12 @@ import os
 import socket
 import sys
 import uvicorn
-from src.telemetry_server import config
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
-from src.telemetry_server.communication.dashboards.server import create_dashboard_app
-from src.telemetry_server.communication.sources.server import create_sources_app
-from src.telemetry_server.communication.dispatcher import Dispatcher
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server import config
+from telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dashboards.server import create_dashboard_app
+from telemetry_server.communication.sources.server import create_sources_app
+from telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
 #Create object for saving logs
 logger = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ def print_addresses() -> None:
     ]
     print(GREEN + "\n".join(lines) + RESET, flush=True)
     if not (config.DASHBOARD_BUILD_DIR / "index.html").is_file():
-        print(YELLOW + " Dashboard is not built yet: run `npm run build` in src/dashboard, then restart." + RESET, flush=True)
+        print(YELLOW + " Dashboard is not built yet: run `npm run build` in dashboard, then restart." + RESET, flush=True)
 
 
 async def connect(source_id:str, source: TelemetrySource) -> None:
