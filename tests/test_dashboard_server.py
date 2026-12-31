@@ -1,6 +1,6 @@
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
-from src.telemetry_server.communication.dashboards.server import create_dashboard_app
-from src.telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dashboards.server import create_dashboard_app
+from telemetry_server.communication.dispatcher import Dispatcher
 from tests.helpers import NO_DASHBOARD_BUILD, FakeSource
 from tests.live_server import Dashboard, get_json, post_json, run_app, wait_until
 

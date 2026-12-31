@@ -1,7 +1,7 @@
 """Small fakes shared by the server tests."""
 from pathlib import Path
 
-from src.telemetry_server.data_processing.telemetry_source import TelemetrySource
+from telemetry_server.data_processing.telemetry_source import TelemetrySource
 
 # These tests add their own routes AFTER the app is created, which only works when the app does not serve
 # the built dashboard (its catch-all "/" would swallow them). A folder that does not exist means "no dashboard build".

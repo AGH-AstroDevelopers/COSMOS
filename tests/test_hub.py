@@ -1,6 +1,6 @@
 from fastapi import FastAPI, WebSocket
 
-from src.telemetry_server.communication.dashboards.hub import DashboardHub
+from telemetry_server.communication.dashboards.hub import DashboardHub
 from tests.live_server import Dashboard, post_json, run_app, wait_until
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from src.telemetry_server.communication.dispatcher import Dispatcher
+from telemetry_server.communication.dispatcher import Dispatcher
 from tests.helpers import FakeSource
 
 
