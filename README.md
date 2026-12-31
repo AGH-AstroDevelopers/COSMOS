@@ -8,24 +8,33 @@ adapters), validates and classifies it, and shows it live on a configurable web 
 in the network can open by typing the server's address.
 
 **Current scope:** one active source per run, live data only (nothing is stored), the `value` widget,
-no authentication. The complete chain *source → telemetry server → dashboard* works end to end.
+no authentication. The complete chain *source → telemetry server → dashboard* works end to end with the
+simulator. The hardware chain *FlatSat → antenna → antenna connector → telemetry server* delivers packets
+to the server, but the FlatSat adapter (packet decoder) is not written yet, so the server rejects them
+with HTTP 422 for now.
+
+> Sections marked with a triangle can be expanded and collapsed.
 
 ---
 
 ## Table of contents
 
 1. [Features](#features)
-2. [Architecture](#architecture) (with UML diagrams)
+2. [Architecture](#architecture)
 3. [Quick start](#quick-start)
 4. [Project structure](#project-structure)
-5. [Telemetry server](#telemetry-server)
+5. [Components](#components)
+   - [Telemetry server](#telemetry-server)
+   - [Dashboard](#dashboard)
+   - [Data sources (simulator)](#data-sources-simulator)
+   - [Antenna connector](#antenna-connector)
+   - [Hardware firmware (FlatSat and antenna)](#hardware-firmware-flatsat-and-antenna)
 6. [Message formats](#message-formats)
-7. [Dashboard](#dashboard)
-8. [Adding a new telemetry source](#adding-a-new-telemetry-source)
-9. [Configuration](#configuration)
-10. [Testing](#testing)
-11. [Design decisions](#design-decisions)
-12. [Contributing](#contributing)
+7. [Adding a new telemetry source](#adding-a-new-telemetry-source)
+8. [Configuration](#configuration)
+9. [Testing](#testing)
+10. [Design decisions](#design-decisions)
+11. [Contributing](#contributing)
 
 ---
 
@@ -91,12 +100,33 @@ waiting state, not an error.
 Only **one source is active per run**. It is chosen once at startup (`main(source_id)`), and the server
 builds only that source.
 
+### Hardware chain
+
+A real source (the FlatSat test platform) reaches the server through an antenna board and a small program
+on the server computer. Every part only passes data on; decoding happens in the telemetry server, in a
+source adapter.
+
+```mermaid
+flowchart LR
+    FS["FlatSat<br/>ESP32 + sensors"]
+    AN["Antenna<br/>ESP32 on USB"]
+    AC["antenna_connector<br/>(Python, server computer)"]
+    SRV["Telemetry server<br/>:8081"]
+    AD["FlatSat adapter<br/>(decoder, TODO)"]
+
+    FS -- "ESP-NOW (radio)" --> AN
+    AN -- "USB serial<br/>one line per packet" --> AC
+    AC -- "HTTP POST<br/>raw_data_string" --> SRV
+    SRV -. "decode(raw)" .-> AD
+```
+
 ### Diagrams
 
 The diagrams below are written in [Mermaid](https://mermaid.js.org/) and render automatically on GitHub.
 Their sources are plain text inside this file, so they are versioned together with the code.
 
-#### Classes and responsibilities
+<details>
+<summary><b>Classes and responsibilities</b></summary>
 
 ```mermaid
 classDiagram
@@ -148,7 +178,10 @@ classDiagram
     DashboardsApp --> DashboardHub : handle()
 ```
 
-#### Sequence: one telemetry packet
+</details>
+
+<details>
+<summary><b>Sequence: one telemetry packet</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -174,7 +207,10 @@ sequenceDiagram
     end
 ```
 
-#### Sequence: opening the dashboard from another device
+</details>
+
+<details>
+<summary><b>Sequence: opening the dashboard from another device</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -192,7 +228,10 @@ sequenceDiagram
     H-->>B: {type: telemetry, ...} (live from now on)
 ```
 
-#### Sequence: a dashboard connects and disconnects
+</details>
+
+<details>
+<summary><b>Sequence: a dashboard connects and disconnects</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -213,7 +252,10 @@ sequenceDiagram
     Note over B: reconnects after 2 s and starts again from step 1
 ```
 
-#### Server startup
+</details>
+
+<details>
+<summary><b>Server startup</b></summary>
 
 ```mermaid
 flowchart TD
@@ -228,7 +270,10 @@ flowchart TD
     E -- "running; no source / no dashboard yet = normal waiting" --> F["Ctrl+C → Stopped by user"]
 ```
 
-#### State: source indicator below the dashboard's top bar
+</details>
+
+<details>
+<summary><b>State: source indicator below the dashboard's top bar</b></summary>
 
 ```mermaid
 stateDiagram-v2
@@ -244,26 +289,35 @@ stateDiagram-v2
     Sending --> NoSource : WebSocket closed
 ```
 
+</details>
+
 ## Quick start
+
+<details>
+<summary><b>Requirements and install</b></summary>
 
 ### Requirements
 
 - Python 3.10+
 - Node.js and npm, **only on the computer that builds the dashboard**. The computer that runs the server
   and the devices that open the dashboard need no Node.js.
+- PlatformIO (VS Code extension), **only to flash the ESP32 boards** (FlatSat and antenna).
 
 ### Install
 
 ```powershell
 # Backend (from the COSMOS/ root)
-pip install fastapi "uvicorn[standard]" requests pytest httpx
+pip install fastapi "uvicorn[standard]" requests pyserial pytest httpx
 
 # Frontend (only to build or develop the dashboard)
 cd dashboard
 npm install
 ```
 
-### Build the dashboard (once)
+</details>
+
+<details>
+<summary><b>Build the dashboard (once)</b></summary>
 
 ```powershell
 cd dashboard
@@ -274,9 +328,12 @@ This creates `dashboard/dist` (the ready-to-serve page). The folder is ignored b
 built on each machine that runs the server, or copied there. Rebuild after every change in the frontend.
 `npx vite build` only builds the page; `npm run build` runs the TypeScript type check first and then the same build.
 
-### Run
+</details>
 
-Two terminals, both from the `COSMOS/` root:
+<details>
+<summary><b>Run with the simulator</b></summary>
+
+Two terminals, both from the `COSMOS/` root (always run Python modules from the repository root):
 
 ```powershell
 # 1. Telemetry server (also serves the dashboard)
@@ -297,7 +354,29 @@ Open the first address in any browser, tick a parameter (e.g. *Thermal → Tempe
 and a `value` widget with a live reading appears. The simulator sends to `localhost:8081` by default, so
 it needs no changes when it runs on the same computer as the server.
 
-### Open the dashboard from another device (phone, tablet, second computer)
+</details>
+
+<details>
+<summary><b>Run with the hardware chain (work in progress)</b></summary>
+
+1. Flash `hardware/antenna` and `hardware/flatsat` onto two ESP32 boards (PlatformIO, one VS Code window
+   per project). Put the antenna's MAC address into `ANTENNA_MAC` in the FlatSat firmware.
+2. Set `SERIAL_PORT` (the antenna's COM port) in `antenna_connector/config.py`. To list the ports:
+   `python -m serial.tools.list_ports`.
+3. Close any serial monitor (one program per COM port), start the server, then from the `COSMOS/` root:
+
+```powershell
+python -m antenna_connector.reader
+```
+
+The reader prints every packet it receives (for now `packet 1`, `packet 2`, ...) and forwards it to the
+server. **There is no FlatSat adapter yet**, so the server answers 422 and the dashboard shows nothing
+from the hardware.
+
+</details>
+
+<details>
+<summary><b>Open the dashboard from another device (phone, tablet, second computer)</b></summary>
 
 1. Connect the device to the **same network** as the server computer (Wi-Fi or cable). A phone hotspot
    works too and needs no internet.
@@ -313,7 +392,10 @@ New-NetFirewallRule -DisplayName "COSMOS dashboard 8082" -Direction Inbound -Pro
 Some public or campus Wi-Fi networks block communication between devices (client isolation). Then use your
 own router or a phone hotspot.
 
-### Development mode (changing the frontend)
+</details>
+
+<details>
+<summary><b>Development mode (changing the frontend)</b></summary>
 
 Three terminals; the dashboard is served by Vite with live reload instead of by the telemetry server:
 
@@ -333,13 +415,18 @@ Vite forwards WebSocket requests on `/ws` to the telemetry server (`vite.config.
 code is the same in both modes. If `dist` does not exist the server prints a warning that the dashboard is
 not built; its data endpoints work regardless.
 
-### Health checks
+</details>
+
+<details>
+<summary><b>Health checks</b></summary>
 
 | URL | Meaning |
 |---|---|
 | `http://localhost:8081/source_port_health` | Sources server is up |
 | `http://localhost:8082/dashboard_port_health` | Dashboards server is up; reports the number of connected dashboards |
 | `http://localhost:8082/` | The dashboard page (only when `dist` is built) |
+
+</details>
 
 ## Project structure
 
@@ -356,10 +443,16 @@ COSMOS/
 │   │       ├── server.py          # FastAPI app: dashboard page, WebSocket /ws/connect
 │   │       └── hub.py             # Per-dashboard queues and fan-out to all dashboards
 │   └── data_processing/           # Shared helpers: catalog, limits, status, source base class
-│       └── sources_adapters/
+│       └── sources_adapters/      # Decoders: one adapter per telemetry source
 │           └── python_simulator_v1/   # Adapter for the simulator
 ├── data_sources/
 │   └── python_telemetry_simulator/    # The simulator itself (sends one packet per second)
+├── antenna_connector/             # Reads the antenna's COM port and POSTs each packet to the telemetry server
+│   ├── config.py                  # COM port, baud rate, timeouts, server URL
+│   └── reader.py                  # Entry point: python -m antenna_connector.reader
+├── hardware/                      # ESP32 firmware (PlatformIO projects)
+│   ├── flatsat/                   # FlatSat: OLED + ESP-NOW sender
+│   └── antenna/                   # Antenna: ESP-NOW receiver, passes packets to USB serial
 ├── dashboard/                     # React + TypeScript + Vite web app
 │   ├── src/
 │   │   ├── main.tsx, App.tsx      # Entry point; layout of the page
@@ -368,21 +461,26 @@ COSMOS/
 │   │   └── components/            # topbar, sidebar, workspace (widget frames), widgets
 │   ├── vite.config.ts             # Development proxy for /ws
 │   └── dist/                      # Built dashboard served by the server (created by the build, git-ignored)
-├── antenna_connector/             # Serial reader logic for the ground-station antenna
-├── hardware/                      # Firmware projects (FlatSat, antenna)
 └── tests/                         # pytest suite for the backend
 ```
 
-## Telemetry server
+## Components
 
-### Startup and shutdown
+### Telemetry server
+
+Folder: `telemetry_server/`
+
+<details>
+<summary><b>Show details</b></summary>
+
+#### Startup and shutdown
 
 `main()` checks that both ports are free, builds the chosen source, then starts two `uvicorn.Server`
 objects together with `asyncio.gather` and prints the addresses of both servers. A server that cannot start
 raises `RuntimeError("<Name> server could not start (port in use?)")` and the process exits with code 1.
 `Ctrl+C` stops it with the message *"Stopped by user"*.
 
-### HTTP and WebSocket endpoints
+#### HTTP and WebSocket endpoints
 
 | Port | Endpoint | Purpose |
 |---|---|---|
@@ -392,7 +490,7 @@ raises `RuntimeError("<Name> server could not start (port in use?)")` and the pr
 | 8082 | `WS /ws/connect` | Live push channel to a dashboard |
 | 8082 | `GET /` and all other paths | The built dashboard (files from `DASHBOARD_BUILD_DIR`); mounted last, so the endpoints above keep priority |
 
-### Delivery guarantees
+#### Delivery guarantees
 
 - **Live only, no replay.** A dashboard that connects (or reconnects) receives only data that arrives
   *after* it connects. Old values are never shown as if they were current.
@@ -400,10 +498,135 @@ raises `RuntimeError("<Name> server could not start (port in use?)")` and the pr
   dashboard is too slow, its *oldest* messages are dropped; the newest value is the one that matters.
 - **Isolation.** One dashboard failing or lagging does not influence the others or the source.
 
+</details>
+
+### Dashboard
+
+Folder: `dashboard/` (React + TypeScript + Vite)
+
+<details>
+<summary><b>Show details</b></summary>
+
+- **Address of the server.** The dashboard connects to the address it was loaded from
+  (`ws://<host>:<port>/ws/connect`, or `wss://` on an https page), so there is no server address in the
+  frontend code. In development, Vite forwards `/ws` to the telemetry server.
+- **TelemetryProvider** (`context/TelemetryProvider.tsx`) is the only place that talks to the backend.
+  It holds one WebSocket connection (automatic reconnect every 2 s) and the latest value of every
+  parameter, and clears the values when the connection is lost.
+- **TelemetryContext** (`context/TelemetryContext.ts`) holds the shared data types and the React context
+  through which the provider hands the data to the rest of the dashboard. Widgets read it through hooks,
+  without passing props through every layer in between.
+- **Hooks:** `useParameterData(key)` gives one parameter's last value, whether it is arriving and how long
+  ago it arrived. `useSourceStatus()` answers the same for the whole source. `usePersistentState` is
+  `useState` that also keeps the value in the browser's `localStorage`.
+- **Freshness** is measured by the browser's receive time, so a device with a wrong clock still shows it
+  correctly. A parameter older than 5 s is shown as *Not receiving data*; the source counts as *sending*
+  while any of its parameters is fresh. The threshold is the constant `STALE_AFTER_MS` (5 s) in `hooks/useParameterData.ts`.
+- **Widgets:** currently `value` (reading, unit, source time in UTC, status colour: yellow = warning,
+  red = critical, `--` = no data). Other visualization types listed in the catalog show a placeholder.
+  `WidgetRenderer` is the one place that maps a visualization type to a widget.
+- **Dots:** each widget header has a reception dot (green = data of this parameter arrives, grey = it does
+  not). The source indicator below the top bar shows the source id with a green or grey dot.
+- **Layout persistence:** selected widgets, positions, sizes, locks and stacking order are stored in the
+  browser's `localStorage`. The layout belongs to one browser at one address; other devices start empty.
+
+</details>
+
+### Data sources (simulator)
+
+Folder: `data_sources/python_telemetry_simulator/`
+
+<details>
+<summary><b>Show details</b></summary>
+
+A program that sends one simulated packet per second (random walk of temperature, voltage, current and
+attitude angles) to `POST /telemetry_stream`. It never crashes because of a network problem: if the server is
+unavailable it logs a warning and sends the next packet.
+
+```powershell
+python -m data_sources.python_telemetry_simulator.simulator
+```
+
+Settings: `data_sources/python_telemetry_simulator/config.py` (`BACKEND_URL`, `SEND_INTERVAL_S`).
+Alarm limits of the simulator: `status_limits.json` in the same folder.
+
+</details>
+
+### Antenna connector
+
+Folder: `antenna_connector/`
+
+<details>
+<summary><b>Show details</b></summary>
+
+The connector is a small program that runs on the **server computer**. It is the bridge between the
+antenna's USB serial port (COM) and the telemetry server's network port (8081). It does not interpret the
+data: decoding is the job of the source adapter in the telemetry server.
+
+What it does, in a loop:
+
+1. Reads one line from the antenna's COM port (`readline()`).
+2. Skips lines that are incomplete (no newline: nothing arrived before the timeout, or the line was cut)
+   and lines that the antenna prints about itself (`IGNORED_TEXTS`, e.g. `Antenna ready`).
+3. Decodes the bytes to text and strips spaces and the line ending.
+4. Sends `{"raw_data_string": "<line>"}` to `BACKEND_URL` with `POST`. A network problem (server down,
+   timeout, HTTP error such as 422) only prints a warning; the reader keeps running.
+
+```powershell
+python -m antenna_connector.reader      # from the COSMOS/ root, Ctrl+C to stop
+```
+
+Notes:
+
+- **One program per COM port.** Close any serial monitor before starting the reader (and the other way round).
+  Different ports can be open in different programs at the same time.
+- Opening the port usually **resets the ESP32** (DTR/RTS lines), so the antenna prints `Antenna ready` again.
+  The reader skips that line.
+- `could not open port 'COMx'` means the antenna is not connected or has another number.
+  List the ports with `python -m serial.tools.list_ports`.
+- Settings: `antenna_connector/config.py` (`SERIAL_PORT`, `BAUD_RATE`, `READ_TIMEOUT_S`, `BACKEND_URL`,
+  `SEND_TIMEOUT_S`). `BAUD_RATE` must match `Serial.begin()` in the antenna firmware.
+
+</details>
+
+### Hardware firmware (FlatSat and antenna)
+
+Folder: `hardware/` (two PlatformIO projects; open each in its own VS Code window)
+
+<details>
+<summary><b>Show details</b></summary>
+
+#### FlatSat (`hardware/flatsat`)
+
+ESP32 DevKit (30 pins) with an SSD1306 OLED (128x64, I2C, address `0x3C`; SDA = D22, SCL = D23, VCC = 3V3).
+Every second it sends a test packet (`packet N`) to the antenna over ESP-NOW and shows the counter and the
+link state (`OK` / `no ack`) on the OLED. The antenna's MAC address is the constant `ANTENNA_MAC`.
+Real sensors and the real packet format are the next steps.
+
+#### Antenna (`hardware/antenna`)
+
+ESP32 that listens for ESP-NOW packets and writes the received bytes, unchanged, followed by a newline, to
+USB serial (115200 baud). It also prints `Antenna ready` after start and `ESP-NOW init failed` on error.
+The newline is what lets the computer tell where one packet ends. To find the MAC address of a board,
+print `WiFi.macAddress()` after `WiFi.mode(WIFI_STA)`.
+
+#### Notes
+
+- ESP-NOW uses the Wi-Fi radio. While the radio is on, the ESP32's **ADC2 pins do not work**
+  (D0, D2, D4, D12 to D15, D25 to D27). Analog sensors (light, battery voltage) must use **ADC1 pins**
+  (D32 to D35, VP, VN).
+- An ESP-NOW packet carries up to 250 bytes.
+- Upload with the arrow in the PlatformIO bar (it builds first). If it stalls on "Connecting...", hold the
+  BOOT button. With two boards connected, check the first line of the terminal (`Executing task in folder ...`)
+  to be sure that the right project is being uploaded.
+
+</details>
+
 ## Message formats
 
 **Raw packet** (source → server): defined by the source; the adapter's `decode()` turns it into the
 catalog format below. The simulator sends, for example, `thermal`, `power` and `attitude` groups.
+The antenna connector sends `{"raw_data_string": "<one line from the antenna>"}`.
 
 **Telemetry** (server → dashboard), keys are `subsystem.parameter`:
 
@@ -429,33 +652,6 @@ catalog format below. The simulator sends, for example, `thermal`, `power` and `
 `status` values: `ok`, `warning`, `critical`, `unknown`. Limits are per source (see
 `status_limits.json`): each parameter may define `warning` and/or `critical` with `low` / `high` bounds.
 
-## Dashboard
-
-React + TypeScript + Vite, in `dashboard`.
-
-- **Address of the server.** The dashboard connects to the address it was loaded from
-  (`ws://<host>:<port>/ws/connect`, or `wss://` on an https page), so there is no server address in the
-  frontend code. In development, Vite forwards `/ws` to the telemetry server.
-- **TelemetryProvider** (`context/TelemetryProvider.tsx`) is the only place that talks to the backend.
-  It holds one WebSocket connection (automatic reconnect every 2 s) and the latest value of every
-  parameter, and clears the values when the connection is lost.
-- **TelemetryContext** (`context/TelemetryContext.ts`) holds the shared data types and the React context
-  through which the provider hands the data to the rest of the dashboard. Widgets read it through hooks,
-  without passing props through every layer in between.
-- **Hooks:** `useParameterData(key)` gives one parameter's last value, whether it is arriving and how long
-  ago it arrived. `useSourceStatus()` answers the same for the whole source. `usePersistentState` is
-  `useState` that also keeps the value in the browser's `localStorage`.
-- **Freshness** is measured by the browser's receive time, so a device with a wrong clock still shows it
-  correctly. A parameter older than 5 s is shown as *Not receiving data*; the source counts as *sending*
-  while any of its parameters is fresh. The threshold is the constant `STALE_AFTER_MS` (5 s) in `hooks/useParameterData.ts`.
-- **Widgets:** currently `value` (reading, unit, source time in UTC, status colour: yellow = warning,
-  red = critical, `--` = no data). Other visualization types listed in the catalog show a placeholder.
-  `WidgetRenderer` is the one place that maps a visualization type to a widget.
-- **Dots:** each widget header has a reception dot (green = data of this parameter arrives, grey = it does
-  not). The source indicator below the top bar shows the source id with a green or grey dot.
-- **Layout persistence:** selected widgets, positions, sizes, locks and stacking order are stored in the
-  browser's `localStorage`. The layout belongs to one browser at one address; other devices start empty.
-
 ## Adding a new telemetry source
 
 1. Create an adapter in `telemetry_server/data_processing/sources_adapters/<your_source>/`
@@ -465,7 +661,8 @@ React + TypeScript + Vite, in `dashboard`.
    - `get_limits() -> dict` — status limits for this source.
 2. Register it in `config.AVAILABLE_SOURCES`.
 3. Start the server with its id: `main("<your_source_id>")` (or set `DEFAULT_SOURCE_ID`).
-4. Make your source `POST` its packets to `http://<server>:8081/telemetry_stream`.
+4. Make your source `POST` its packets to `http://<server>:8081/telemetry_stream`
+   (for hardware: run the `antenna_connector`).
 
 No dashboard changes are required: the dashboard only knows the catalog format.
 
@@ -484,6 +681,16 @@ Backend settings live in `telemetry_server/config.py`:
 
 Simulator settings: `data_sources/python_telemetry_simulator/config.py` (`BACKEND_URL`, `SEND_INTERVAL_S`).
 If the simulator runs on another computer than the server, set `BACKEND_HOST` there to the server's address.
+
+Antenna connector settings: `antenna_connector/config.py`:
+
+| Setting | Meaning |
+|---|---|
+| `SERIAL_PORT` | COM port of the antenna (e.g. `COM4`) |
+| `BAUD_RATE` | Serial speed; must match `Serial.begin()` in the antenna firmware (115200) |
+| `READ_TIMEOUT_S` | How long one `readline()` waits for a line before returning empty |
+| `BACKEND_URL` | Where packets are sent (`http://localhost:8081/telemetry_stream`) |
+| `SEND_TIMEOUT_S` | How long to wait for the server before giving up on one packet |
 
 Frontend constants: `RECONNECT_DELAY_MS` in `context/TelemetryProvider.tsx` and `STALE_AFTER_MS` in
 `hooks/useParameterData.ts`. The development proxy target (port 8082) is in `vite.config.ts` and must match
@@ -504,7 +711,8 @@ python -m pytest tests -q
 The suite covers the decoding and status logic, the dispatcher, both servers (including serving the built
 dashboard), the dashboard hub (registration, fan-out to all dashboards, queue overflow, cleanup after
 disconnect), startup behaviour (port checks, loud failure) and the full chain simulator → sources server →
-dashboard.
+dashboard. The firmware and the antenna connector are not covered by automated tests; they are checked by hand
+(see *Run with the hardware chain*).
 
 Server tests run against a **real uvicorn server on a free port** with a real WebSocket client
 (`tests/live_server.py`), so connect/disconnect behaviour matches the running tool. This needs the
@@ -526,6 +734,9 @@ after creating the app. Such tests create the app with `build_dir=NO_DASHBOARD_B
   timestamp, so clocks that differ do not break it.
 - **One source per run.** Simpler mental model and no work wasted building sources that are not used.
 - **Catalog-driven UI.** Subsystems, parameters, units and allowed widgets come from one JSON file.
+- **Dumb antenna, dumb connector, smart adapter.** The antenna and the connector only pass bytes on.
+  Knowledge of a packet format lives in one place (the source adapter), so changing the radio link does not
+  touch the decoder, and changing the packet format does not touch the hardware chain.
 
 ## Contributing
 
